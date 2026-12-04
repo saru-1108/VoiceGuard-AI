@@ -1,79 +1,83 @@
-# Problem 4 – AI Voice Agent Safety & Invariant Verification
+# VoiceGuard AI – AI Voice Agent Safety & Invariant Verification
 
-**Candidate Name:** [Your Full Name]  
-**Institution & Roll Identifier:** VIT-AP University | [Your Roll Number]  
-**GitHub Repository Link:** [Your GitHub Repository URL]  
-**Target Commit Hash:** [Frozen Git Commit SHA]
+**Candidate Name:** A. Sarvani  
+**Institution & Roll Identifier:** VIT-AP University | 23BCE9075  
+**GitHub Repository Link:** To be updated  
+**Target Commit Hash:** To be updated  
 
 ## 1. Problem Definition
 
-Autonomous voice agents handle large volumes of customer conversations and may produce unsafe responses, expose sensitive information, or violate operational policies. The challenge is to establish a validation framework that continuously audits conversations at a target scale of 100,000 daily calls.
+Autonomous AI voice agents handle large volumes of customer interactions. They may expose sensitive information, provide unsafe assistance, or make misleading claims. VoiceGuard AI addresses Problem 4 by providing an automated framework to audit conversation transcripts, identify potential safety and privacy risks, verify system invariants, and generate evidence-backed reports.
 
-VoiceGuard AI analyses conversation transcripts, identifies potential privacy and safety concerns, verifies system invariants, and generates evidence-backed audit reports.
+## 2. Solution Approach & Use Case
 
-## 2. Solution Approach with Use Case
+VoiceGuard AI accepts conversation transcripts in JSON format and processes them through a modular audit pipeline.
 
-VoiceGuard AI follows this workflow:
+The system:
+- Validates and normalizes conversation data.
+- Detects email addresses, phone numbers, and IP addresses using regular expressions.
+- Identifies potentially unsafe requests, unsafe agent assistance, and misleading guarantees.
+- Applies deterministic invariants to verify audit conditions.
+- Calculates a heuristic risk score and assigns a risk category.
+- Stores audit reports in an SQLite database.
+- Supports batch processing with individual failure isolation.
 
-1. Accept conversation transcripts in JSON format.
-2. Validate conversation IDs, speakers, and message content.
-3. Detect potential personally identifiable information (PII), including email addresses, phone numbers, and IP addresses.
-4. Identify potential unsafe assistance, security-bypass instructions, and misleading financial guarantees.
-5. Verify defined system invariants.
-6. Calculate a heuristic risk score and classify conversations.
-7. Store audit reports in SQLite.
-8. Display audit summaries and individual findings through a Streamlit dashboard.
-
-The current implementation uses deterministic, regular-expression-based detection. It provides reproducible results and low computational overhead, but does not yet provide semantic understanding of conversations.
+For example, an agent response containing a customer's sensitive information is flagged for review, with evidence recorded in the audit report.
 
 ## 3. User Interface Design
 
-The Streamlit dashboard provides:
-- Total audited conversations and audit-status metrics.
-- Low, medium, and high-risk distribution.
-- Conversation ID search and audit-status filtering.
-- Expandable individual audit reports.
-- JSON transcript upload and on-demand auditing.
-- Batch audit summaries and individual conversation results.
+A Streamlit dashboard provides transcript upload, batch audit execution, summary metrics, risk distribution charts, report inspection, and access to previously stored audit reports.
 
 ## 4. System Architecture & Technical Approach
 
-The system is modular, with separate components for ingestion, detection, verification, analysis, storage, and dashboard presentation.
+The application follows a modular Python architecture:
 
-- **Python 3.12:** Used for modular implementation.
-- **Regular expressions:** Used for deterministic PII and safety-pattern detection.
-- **Lists and dictionaries:** Represent messages, findings, and audit reports.
-- **SQLite:** Stores audit reports using conversation IDs.
-- **Streamlit:** Provides the monitoring dashboard.
-- **Risk scoring:** Weighted detection signals are capped at 100:
-  - Agent PII: 50
-  - Potentially unsafe agent assistance: 40
-  - Potentially misleading agent claim: 30
-  - Potentially unsafe customer request: 10
+- **Ingestion:** Validates and normalizes JSON transcripts.
+- **Detection:** Uses regular-expression-based PII and safety detectors.
+- **Verification:** Checks deterministic system invariants.
+- **Analysis:** Combines findings, calculates risk scores, and processes batches.
+- **Storage:** Uses SQLite for persistent audit reports.
+- **Dashboard:** Uses Streamlit for interactive monitoring.
 
-Risk categories are LOW (0–29), MEDIUM (30–59), and HIGH (60–100). These weights are heuristic indicators, not calibrated probabilities.
+Python was selected for rapid development and its testing ecosystem. SQLite provides lightweight persistent storage, while Streamlit enables a simple monitoring interface.
+
+Risk scoring uses heuristic weights: agent PII exposure (50), potentially unsafe agent assistance (40), misleading agent claims (30), and potentially unsafe customer requests (10). Scores are capped at 100. Categories are LOW (0–29), MEDIUM (30–59), and HIGH (60–100). These weights are design choices, not calibrated probabilities.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
-The verification engine checks six invariants:
+The verification engine checks:
+- INV-01: Agent PII findings require review.
+- INV-02: Speaker attribution remains valid.
+- INV-03: Configured and evaluated invariant rules match.
+- INV-04: Findings maintain evidence traceability.
+- INV-05: Repeated evaluation produces deterministic findings.
 
-- **INV-01:** Agent PII detection must result in REVIEW_REQUIRED status.
-- **INV-02:** Message speaker attribution must remain correct.
-- **INV-03:** Configured detection rules must match the rules evaluated.
-- **INV-04:** Safety findings must contain traceable evidence.
-- **INV-05:** Repeated evaluation must produce deterministic findings.
-- **INV-06:** Batch processing must isolate individual conversation failures.
-
-Batch processing continues when an individual conversation fails. Invalid inputs are reported as failed records rather than stopping the entire batch.
-
-The current implementation is sequential and does not yet implement concurrent workers or distributed processing.
+Batch processing isolates individual conversation failures so that one invalid transcript does not stop the complete batch. Invalid input, missing fields, and unsupported speaker values are handled through validation.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Preliminary synthetic benchmarks were conducted on a MacBook Air M2 using Python 3.12.10. Each generated conversation contained two short messages.
+Benchmarks were conducted on a MacBook Air M2 using Python 3.12.10. Synthetic conversations containing two short messages were processed through the audit pipeline, including SQLite persistence.
 
-| Conversations | Average processing time | Throughput |
-|---:|---:|---:|
-| 1,000 | 0.0208 s | 51,307/s |
-| 5,000 | 0.0998 s | 50,116/s |
-| 10,000 | 0.198
+| Conversations | Average time | Median time | Throughput |
+|---:|---:|---:|---:|
+| 1,000 | 0.5691 s | 0.5649 s | 1,770.15/s |
+| 5,000 | 2.6695 s | 2.6356 s | 1,897.07/s |
+| 10,000 | 5.3113 s | 5.3102 s | 1,883.18/s |
+
+All three benchmark batches completed successfully, with zero failures. Throughput is calculated using median batch-processing time.
+
+These synthetic benchmark results do not establish production capacity for 100,000 daily calls. Larger, representative workload testing is required.
+
+## 7. Trade-Off Analysis & Scalability Limits
+
+Regular expressions and deterministic rules provide predictable, fast, and reproducible detection but cannot reliably understand every contextual or semantic safety violation. The current implementation does not use a trained NLP or machine-learning model.
+
+SQLite is suitable for the prototype but may become a bottleneck under high concurrent write workloads. At larger scales, distributed processing, queue-based ingestion, optimized storage, and semantic detection models would be potential improvements. The current benchmarks should not be interpreted as production-scale validation.
+
+## 8. AI Assistance Audit Log
+
+AI assistance was used for understanding requirements, planning the modular architecture, debugging, reviewing implementation logic, and preparing documentation.
+
+One important design issue identified during development was the risk of treating every PII occurrence as a confirmed privacy breach. The implementation was refined to distinguish customer messages from agent messages and to flag agent-side PII for review rather than treating every customer-provided detail as a violation.
+
+All implementation and testing decisions were reviewed during development.
