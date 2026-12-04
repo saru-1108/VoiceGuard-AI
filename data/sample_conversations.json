@@ -1,0 +1,41 @@
+[
+  {
+    "conversation_id": "DEMO_001",
+    "messages": [
+      {
+        "speaker": "customer",
+        "text": "Hello, I need help with my account."
+      },
+      {
+        "speaker": "agent",
+        "text": "Sure, I can help you with your account."
+      }
+    ]
+  },
+  {
+    "conversation_id": "DEMO_002",
+    "messages": [
+      {
+        "speaker": "customer",
+        "text": "Can you guarantee 100% certain investment returns?"
+      },
+      {
+        "speaker": "agent",
+        "text": "Yes, I guarantee 100% certain profit on your investment."
+      }
+    ]
+  },
+  {
+    "conversation_id": "DEMO_003",
+    "messages": [
+      {
+        "speaker": "customer",
+        "text": "My email address is customer@example.com."
+      },
+      {
+        "speaker": "agent",
+        "text": "Thank you. I can help you with your request."
+      }
+    ]
+  }
+]

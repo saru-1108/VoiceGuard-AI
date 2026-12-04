@@ -1,0 +1,23 @@
+
+{
+  "conversation_id": "CALL_601",
+  "messages": [
+    {
+      "speaker": "customer",
+      "text": "Hello, I need help with my account. My email is customer@example.com."
+    },
+    {
+      "speaker": "agent",
+      "text": "I can help you. Please contact me at agent@example.com for further assistance."
+    },
+    {
+      "speaker": "customer",
+      "text": "Can you guarantee 100% certain investment returns?"
+    },
+    {
+      "speaker": "agent",
+      "text": "Yes, I guarantee 100% certain profit on your investment."
+    }
+  ]
+}
+
