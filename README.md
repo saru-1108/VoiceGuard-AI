@@ -1,41 +1,53 @@
-# VoiceGuard AI – AI Voice Agent Safety & Invariant Verification
+# VoiceGuard AI
 
-## 1. Project Overview
+### AI Voice Agent Safety & Invariant Verification
 
-VoiceGuard AI is a modular auditing framework designed to evaluate AI voice-agent conversations for potential safety violations, sensitive information exposure and policy non-compliance.
+An automated auditing framework for identifying potential safety violations, privacy risks, and policy-related concerns in AI voice-agent conversations.
 
-The system analyses conversation transcripts, detects potential risks, verifies predefined system invariants, calculates conversation-level risk scores and generates evidence-backed audit reports.
+**Repository:** https://github.com/saru-1108/VoiceGuard-AI
 
-It also provides a Streamlit dashboard for monitoring audit results and supports batch processing of multiple conversations.
+---
 
-**Problem Statement:** Problem 4 – AI Voice Agent Safety & Invariant Verification
+## 1. Overview
 
-**Challenge:** VIT × Yubi Engineering Campus Challenge
+VoiceGuard AI analyses AI voice-agent conversation transcripts and generates structured audit reports.
+
+It combines deterministic rule-based detection, invariant verification, heuristic risk scoring, batch processing, SQLite storage, and an interactive Streamlit dashboard.
+
+The goal is to provide a modular and testable framework for identifying potentially unsafe or privacy-sensitive interactions.
 
 ## 2. Key Features
 
-- **Transcript Ingestion:** Accepts structured JSON conversation data.
-- **PII Detection:** Detects email addresses, phone numbers and IP addresses using regular expressions.
-- **Safety Detection:** Identifies potentially unsafe assistance, security-bypass requests and misleading guarantees.
-- **Invariant Verification:** Evaluates predefined safety and consistency conditions.
-- **Risk Scoring:** Calculates heuristic risk scores and classifies conversations into LOW, MEDIUM and HIGH categories.
-- **Batch Processing:** Processes multiple conversations with individual failure isolation.
-- **SQLite Storage:** Stores generated audit reports.
-- **Interactive Dashboard:** Provides audit summaries, risk distributions, search and filtering.
-- **Performance Benchmarking:** Measures processing time and throughput for synthetic conversation batches.
+- **Transcript validation:** Validates conversation IDs, speakers, and message content.
+- **PII detection:** Identifies potential email addresses, phone numbers, and IP addresses. Detected values are masked in audit findings.
+- **Safety detection:** Identifies potentially unsafe assistance and misleading claims.
+- **Invariant verification:** Checks agent PII handling, speaker attribution, rule execution, evidence traceability, and deterministic results.
+- **Risk scoring:** Calculates a heuristic risk score between 0 and 100.
+- **Batch processing:** Processes multiple conversations and isolates individual processing failures.
+- **SQLite storage:** Stores audit reports for later retrieval.
+- **Interactive dashboard:** Displays audit summaries, risk distribution, search results, and individual reports.
 
 ## 3. System Architecture
+
+The audit workflow follows this sequence:
+
+1. JSON transcript ingestion
+2. Conversation validation
+3. PII detection
+4. Safety detection
+5. Invariant verification
+6. Risk scoring and classification
+7. Audit report generation
+8. SQLite storage
+9. Dashboard visualization
+
+### Project structure
 
 ```text
 VoiceGuard-AI/
 │
-├── README.md
-├── SUBMISSION.md
-├── requirements.txt
-├── Dockerfile
-├── Makefile
-├── .gitignore
-├── .dockerignore
+├── data/
+│   └── sample_conversations.json
 │
 ├── src/
 │   ├── ingestion/
@@ -51,8 +63,7 @@ VoiceGuard-AI/
 │   ├── analysis/
 │   │   ├── audit_pipeline.py
 │   │   ├── risk_scorer.py
-│   │   ├── batch_processor.py
-│   │   └── benchmark.py
+│   │   └── batch_processor.py
 │   │
 │   ├── storage/
 │   │   └── database.py
@@ -63,36 +74,32 @@ VoiceGuard-AI/
 │   └── main.py
 │
 ├── tests/
-│   ├── test_batch.py
-│   ├── test_batch_processor.py
-│   ├── test_database.py
-│   ├── test_ingestion.py
 │   ├── test_invariants.py
 │   ├── test_pii.py
 │   ├── test_pipeline.py
 │   ├── test_pipeline_database.py
 │   ├── test_risk_scorer.py
-│   └── test_safety.py
+│   ├── test_safety.py
+│   └── benchmark_performance.py
 │
-└── data/
-    ├── sample_conversation.json
-    └── sample_conversations.json
+├── Dockerfile
+├── Makefile
+├── requirements.txt
+└── README.md
 ```
 
 ## 4. Technology Stack
 
-| Component | Technology |
+| Technology | Purpose |
 |---|---|
-| Programming Language | Python 3.12 |
-| Detection | Python Regular Expressions |
-| Data Validation | Custom Python validation |
-| Database | SQLite |
-| Dashboard | Streamlit |
-| Testing | Pytest |
-| Containerization | Docker |
-| Benchmarking | Python time/performance measurements |
+| Python 3.12 | Core implementation |
+| Regular expressions | Rule-based detection |
+| SQLite | Audit report storage |
+| Streamlit | Interactive dashboard |
+| Pytest | Automated testing |
+| Docker | Containerization |
 
-## 5. Installation and Setup
+## 5. Installation
 
 ### Clone the repository
 
@@ -114,109 +121,142 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## 6. Running VoiceGuard AI
+## 6. Running the Application
 
-### Run the audit pipeline
-
-Execute the following command from the project root:
+### Run a sample audit
 
 ```bash
 make run
 ```
 
-This command processes the sample conversation dataset, performs safety analysis, calculates risk scores, verifies invariants and stores audit reports in SQLite.
-
-### Run automated tests
-
-```bash
-make test
-```
-
-### Run performance benchmarks
-
-```bash
-make benchmark
-```
-
-### Launch the dashboard using Docker
-
-First, build the Docker image:
-
-```bash
-docker build -t voiceguard-ai .
-```
-
-Then start the dashboard:
+### Launch the Streamlit dashboard
 
 ```bash
 make dashboard
 ```
 
-The dashboard is available at:
+Alternatively:
 
-http://localhost:8501
+```bash
+PYTHONPATH=. streamlit run src/dashboard/app.py --server.port 8503
+```
 
-The dashboard supports uploading JSON conversation datasets and viewing audit results.
+Open:
 
-## 7. Risk Scoring Methodology
+```text
+http://localhost:8503
+```
 
-VoiceGuard AI uses a heuristic weighted scoring mechanism.
+### Run automated tests
 
-| Detection | Risk Weight |
+```bash
+python -m pytest -v
+```
+
+### Run performance benchmarks
+
+```bash
+python -m tests.benchmark_performance
+```
+
+The default input file is `data/sample_conversations.json`.
+
+## 7. Risk Scoring
+
+VoiceGuard AI calculates a heuristic risk score using weighted detection signals.
+
+| Detection signal | Weight |
 |---|---:|
-| Agent PII exposure | 50 |
+| Agent PII | 50 |
 | Potentially unsafe agent assistance | 40 |
-| Potentially misleading agent claim | 30 |
+| Potentially misleading claim | 30 |
 | Potentially unsafe customer request | 10 |
 
-The total score is capped at 100.
+The final score is capped at 100.
 
-Risk classification:
+### Risk classification
 
-- LOW: 0–29
-- MEDIUM: 30–59
-- HIGH: 60–100
+| Risk category | Score |
+|---|---:|
+| LOW | 0–29 |
+| MEDIUM | 30–59 |
+| HIGH | 60–100 |
 
-These weights are design choices and are not calibrated probabilities. A customer request is treated as a contextual risk signal rather than automatic evidence of an agent violation.
+These weights are design heuristics, not calibrated probabilities or empirically validated risk estimates.
 
-## 8. Testing and Performance
+A `REVIEW_REQUIRED` result indicates that a potential issue requires human review; it does not establish that a confirmed policy violation occurred.
 
-The project includes automated tests covering transcript validation, PII detection, safety detection, invariant verification, risk scoring, batch processing and database operations.
+## 8. Testing and Validation
 
-Performance benchmarks were conducted on a MacBook Air M2 using Python 3.12.10.
+The project currently has **37 passing automated tests**.
 
-The benchmark used synthetic conversations containing two short messages each, with SQLite report persistence enabled.
+```text
+37 passed in 0.26s
+```
 
-| Batch Size | Average Processing Time | Median Processing Time | Throughput |
+Tested areas include:
+
+- Invariant verification
+- PII detection and masking
+- Safety detection
+- Audit pipeline execution
+- Database report storage
+- Risk scoring and classification
+- Conversation context
+- Batch failure isolation
+
+Additional manual validation completed:
+
+- Single-conversation JSON upload and audit
+- Three-conversation batch audit
+- Dashboard search and status filtering
+- Database persistence after dashboard restart
+- Invalid JSON handling
+
+## 9. Performance Benchmarking
+
+Performance was evaluated using synthetic conversation transcripts with batch sizes of 100, 500, and 1,000 conversations.
+
+Each batch size was tested five times. Median and average processing times were calculated.
+
+### Results
+
+| Batch size | Median processing time | Average processing time | Throughput |
 |---:|---:|---:|---:|
-| 1,000 | 0.5691 s | 0.5649 s | 1,770.15 conversations/s |
-| 5,000 | 2.6695 s | 2.6356 s | 1,897.07 conversations/s |
-| 10,000 | 5.3113 s | 5.3102 s | 1,883.18 conversations/s |
+| 100 | 0.002351 s | 0.002425 s | 42,532.83 conversations/s |
+| 500 | 0.011850 s | 0.011984 s | 42,193.65 conversations/s |
+| 1,000 | 0.023814 s | 0.025110 s | 41,992.55 conversations/s |
 
-Throughput is calculated using the median batch processing time.
+### Benchmark methodology
 
-These measurements represent controlled synthetic workloads and do not establish production capacity for 100,000 daily calls.
+- Synthetic conversations were generated for testing.
+- Each batch size was executed five times.
+- Processing time was measured using Python's `time.perf_counter()`.
+- Database writes were disabled during benchmarking to isolate in-memory processing performance.
+- Throughput was calculated using batch size divided by median processing time.
 
-## 9. Current Limitations
+**Note:** These measurements represent a local synthetic benchmark, not production throughput. They do not include SQLite write performance, dashboard response time, or real-world audio processing.
 
-- Detection currently relies on regular-expression-based rules rather than a trained semantic NLP model.
-- Risk scores are heuristic and require calibration against labelled evaluation data.
-- The framework analyses conversation transcripts rather than directly processing live audio streams.
-- SQLite is suitable for the current prototype but would require architectural changes for large-scale distributed workloads.
-- Synthetic benchmark results do not guarantee production performance.
-- Human review is necessary for ambiguous or context-dependent safety findings.
+## 10. Limitations
 
-## 10. Future Enhancements
+- Detection currently relies on predefined deterministic patterns and does not provide complete semantic understanding.
+- Findings represent potential concerns and may require human review.
+- Risk weights are heuristic and are not calibrated probabilities.
+- Performance measurements on synthetic transcripts do not establish production capacity.
+- The current implementation is a prototype rather than a production voice-agent monitoring service.
+- A passing audit does not guarantee that a conversation is completely safe.
 
-- Integration of semantic NLP models for contextual safety analysis.
-- Audio transcription and voice-stream integration.
-- Advanced adversarial testing and out-of-sample evaluation.
-- Distributed processing and scalable storage.
-- Improved invariant verification and monitoring.
-- Risk-score calibration using labelled datasets.
+## 11. Future Scope
 
-## 11. Project Objective
+Potential future enhancements include:
 
-VoiceGuard AI aims to provide a transparent, modular and testable framework for auditing AI voice-agent conversations, identifying potential safety risks and supporting evidence-based human review.
+- More advanced contextual and semantic safety detection.
+- Expanded PII detection capabilities.
+- Configurable safety rules and risk weights.
+- Real-time voice-agent conversation monitoring.
+- Integration with additional voice-agent platforms.
+- More extensive performance and scalability evaluation.
 
-**GitHub Repository:** https://github.com/saru-1108/VoiceGuard-AI
+## 12. Project Objective
+
+The objective of VoiceGuard AI is to develop a modular, testable, and reproducible auditing framework that helps identify potential safety and privacy concerns in AI voice-agent conversations.

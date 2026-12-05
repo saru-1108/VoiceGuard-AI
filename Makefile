@@ -10,4 +10,4 @@ test:
 	python -m pytest -v
 
 benchmark:
-	python -m src.analysis.benchmark
+	python -m tests.benchmark_performance
