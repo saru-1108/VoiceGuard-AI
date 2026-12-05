@@ -1,22 +1,3 @@
-# Python virtual environment
-.venv/
-venv/
-env/
-
-# Python cache files
-__pycache__/
-*.py[cod]
-*.pyo
-
-# Test and coverage files
-.pytest_cache/
-.coverage
-htmlcov/
-
-# Local database
-data/*.db
-data/*.sqlite
-data/*.sqlite3
 
 # Environment variables and secrets
 .env
@@ -28,3 +9,24 @@ data/*.sqlite3
 # IDE settings
 .vscode/
 .idea/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local databases and backups
+docker-data/
+data/voiceguard.db
+voiceguard_docker_backup.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary test files
+data/invalid_test.json
+
+# Streamlit secrets
+.streamlit/secrets.toml
