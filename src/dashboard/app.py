@@ -1,12 +1,13 @@
 
 import json
-
+import math
 import pandas as pd
 import streamlit as st
 
 from src.storage.database import (
     initialize_database,
-    get_all_audit_reports
+    get_audit_report_stats,
+    get_audit_reports_page
 )
 
 from src.analysis.audit_pipeline import audit_conversation
@@ -48,46 +49,31 @@ st.write(
 
 
 # ==========================================
-# 4. LOAD AUDIT REPORTS
+# 4. LOAD AUDIT STATISTICS
 # ==========================================
 
-reports = get_all_audit_reports()
+try:
+    stats = get_audit_report_stats()
+
+except Exception as error:
+    st.error(
+        f"Unable to load dashboard statistics: "
+        f"{type(error).__name__}: {error}"
+    )
+    st.stop()
 
 
-# ==========================================
-# 5. CALCULATE AUDIT METRICS
-# ==========================================
+total = stats["total"]
+passed = stats["passed"]
+review_required = stats["review_required"]
 
-total = len(reports)
-
-passed = sum(
-    1 for report in reports
-    if report["audit_status"] == "PASS"
-)
-
-review_required = sum(
-    1 for report in reports
-    if report["audit_status"] == "REVIEW_REQUIRED"
-)
-
-low_risk = sum(
-    1 for report in reports
-    if report["risk_category"] == "LOW"
-)
-
-medium_risk = sum(
-    1 for report in reports
-    if report["risk_category"] == "MEDIUM"
-)
-
-high_risk = sum(
-    1 for report in reports
-    if report["risk_category"] == "HIGH"
-)
+low_risk = stats["low_risk"]
+medium_risk = stats["medium_risk"]
+high_risk = stats["high_risk"]
 
 
 # ==========================================
-# 6. AUDIT OVERVIEW
+# 5. AUDIT OVERVIEW
 # ==========================================
 
 st.header("Audit Overview")
@@ -100,7 +86,7 @@ col3.metric("Review Required", review_required)
 
 
 # ==========================================
-# 7. RISK DISTRIBUTION
+# 6. RISK DISTRIBUTION
 # ==========================================
 
 st.header("Risk Distribution")
@@ -113,7 +99,7 @@ risk_col3.metric("High Risk", high_risk)
 
 
 # ==========================================
-# 8. RISK DISTRIBUTION CHART
+# 7. RISK DISTRIBUTION CHART
 # ==========================================
 
 st.subheader("Risk Distribution Chart")
@@ -135,7 +121,7 @@ st.bar_chart(
 
 
 # ==========================================
-# 9. TRANSCRIPT UPLOAD AND AUDIT
+# 8. TRANSCRIPT UPLOAD AND AUDIT
 # ==========================================
 
 st.divider()
@@ -144,14 +130,20 @@ st.header("Upload Conversation for Audit")
 
 uploaded_file = st.file_uploader(
     "Upload a JSON conversation or batch transcript",
-    type=["json"]
+    type=["json"],
+    key="voiceguard_file_uploader"
 )
 
 if uploaded_file is not None:
 
     try:
+
         uploaded_data = json.loads(
             uploaded_file.getvalue().decode("utf-8")
+        )
+
+        st.success(
+            f"File selected: {uploaded_file.name}"
         )
 
         st.write("Uploaded Data")
@@ -308,7 +300,7 @@ if uploaded_file is not None:
 
 
 # ==========================================
-# 10. CONVERSATION SEARCH AND FILTER
+# 9. CONVERSATION SEARCH AND FILTER
 # ==========================================
 
 st.divider()
@@ -321,40 +313,105 @@ with search_col:
 
     search_query = st.text_input(
         "Search Conversation ID",
-        placeholder="Example: CALL_101"
+        placeholder="Example: CALL_101",
+        key="conversation_search"
     )
 
 with filter_col:
 
     status_filter = st.selectbox(
         "Filter by Audit Status",
-        ["ALL", "PASS", "REVIEW_REQUIRED"]
+        ["ALL", "PASS", "REVIEW_REQUIRED"],
+        key="conversation_status_filter"
     )
 
 
-filtered_reports = [
-    report for report in reports
+# ==========================================
+# 10. PAGINATION STATE
+# ==========================================
 
-    if (
-        search_query.lower()
-        in report["conversation_id"].lower()
+if "report_page" not in st.session_state:
+    st.session_state.report_page = 0
+
+if "previous_search" not in st.session_state:
+    st.session_state.previous_search = search_query
+
+if "previous_status" not in st.session_state:
+    st.session_state.previous_status = status_filter
+
+
+# Reset to first page when search or filter changes
+if (
+    search_query != st.session_state.previous_search
+    or status_filter != st.session_state.previous_status
+):
+
+    st.session_state.report_page = 0
+
+    st.session_state.previous_search = search_query
+    st.session_state.previous_status = status_filter
+
+
+# ==========================================
+# 11. FETCH MATCHING REPORTS FROM SQLITE
+# ==========================================
+
+PAGE_SIZE = 100
+
+try:
+
+    # Get the total number of matching reports
+    # A small page is retrieved to determine the count.
+
+    first_page, total_matches = get_audit_reports_page(
+        search_query=search_query,
+        status_filter=status_filter,
+        limit=1,
+        offset=0
     )
 
-    and (
-        status_filter == "ALL"
-        or report["audit_status"] == status_filter
+    total_pages = max(
+        1,
+        math.ceil(total_matches / PAGE_SIZE)
     )
-]
 
+    # Keep the current page within valid boundaries
+    st.session_state.report_page = min(
+        st.session_state.report_page,
+        total_pages - 1
+    )
+
+    offset = st.session_state.report_page * PAGE_SIZE
+
+    # Retrieve only the reports for the current page
+    filtered_reports, _ = get_audit_reports_page(
+        search_query=search_query,
+        status_filter=status_filter,
+        limit=PAGE_SIZE,
+        offset=offset
+    )
+
+except Exception as error:
+
+    st.error(
+        f"Unable to retrieve audit reports: "
+        f"{type(error).__name__}: {error}"
+    )
+
+    filtered_reports = []
+    total_matches = 0
+    total_pages = 1
+
+
+# ==========================================
+# 12. DISPLAY SEARCH RESULTS
+# ==========================================
 
 st.write(
-    f"Showing {len(filtered_reports)} of {total} conversations"
+    f"Showing {len(filtered_reports)} reports on this page "
+    f"out of {total_matches} matching conversations."
 )
 
-
-# ==========================================
-# 11. DISPLAY INDIVIDUAL AUDIT REPORTS
-# ==========================================
 
 if not filtered_reports:
 
@@ -364,44 +421,106 @@ else:
 
     for report in filtered_reports:
 
+        conversation_id = report.get(
+            "conversation_id",
+            "Unknown"
+        )
+
+        audit_status = report.get(
+            "audit_status",
+            "Unknown"
+        )
+
+        risk_category = report.get(
+            "risk_category",
+            "Unknown"
+        )
+
         with st.expander(
-            f"{report['conversation_id']} | "
-            f"{report['audit_status']} | "
-            f"{report['risk_category']} Risk"
+            f"{conversation_id} | "
+            f"{audit_status} | "
+            f"{risk_category} Risk"
         ):
 
             st.write(
                 "**Risk Score:**",
-                report["risk_score"]
+                report.get("risk_score", "N/A")
             )
 
             st.write(
                 "**Audit Status:**",
-                report["audit_status"]
+                audit_status
             )
 
             st.subheader("PII Findings")
-            st.json(report["pii_findings"])
+            st.json(report.get("pii_findings", []))
 
             st.subheader("Safety Findings")
-            st.json(report["safety_findings"])
+            st.json(report.get("safety_findings", []))
 
             st.subheader("Invariant Verification Results")
-            st.json(report["invariant_results"])
+            st.json(report.get("invariant_results", []))
 
 
 # ==========================================
-# 12. REFRESH DASHBOARD
+# 13. PREVIOUS AND NEXT PAGE CONTROLS
+# ==========================================
+
+if total_matches > 0:
+
+    st.divider()
+
+    page_col1, page_col2, page_col3 = st.columns(3)
+
+    with page_col1:
+
+        if st.button(
+            "← Previous",
+            disabled=(st.session_state.report_page == 0),
+            key="previous_page"
+        ):
+
+            st.session_state.report_page -= 1
+            st.rerun()
+
+    with page_col2:
+
+        st.markdown(
+            f"<div style='text-align:center; padding-top:8px;'>"
+            f"Page {st.session_state.report_page + 1} "
+            f"of {total_pages}"
+            f"</div>",
+            unsafe_allow_html=True
+        )
+
+    with page_col3:
+
+        if st.button(
+            "Next →",
+            disabled=(
+                st.session_state.report_page >= total_pages - 1
+            ),
+            key="next_page"
+        ):
+
+            st.session_state.report_page += 1
+            st.rerun()
+
+
+# ==========================================
+# 14. REFRESH DASHBOARD
 # ==========================================
 
 st.divider()
 
-if st.button("Refresh Dashboard"):
+if st.button("Refresh Dashboard", key="refresh_dashboard"):
+
+    st.session_state.report_page = 0
     st.rerun()
 
 
 # ==========================================
-# 13. FOOTER
+# 15. FOOTER
 # ==========================================
 
 st.caption(
