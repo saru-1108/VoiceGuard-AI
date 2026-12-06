@@ -3,7 +3,7 @@
 **Candidate Name:** A. Sarvani  
 **Institution & Roll Identifier:** VIT-AP University | 23BCE9075  
 **GitHub Repository Link:** https://github.com/saru-1108/VoiceGuard-AI  
-**Target Commit Hash:** To be provided separately in the challenge submission form.
+**Target Commit Hash:** 43ed7a086c5eaa5c6e41fd8d47e276862125d3d0
 
 ## 1. Problem Definition
 
